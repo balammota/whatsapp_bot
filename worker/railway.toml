@@ -1,0 +1,10 @@
+[build]
+builder = "NIXPACKS"
+
+[deploy]
+startCommand = "npm start"
+restartPolicyType = "ON_FAILURE"
+
+# Cron diario 9:00 America/Mexico_City = 15:00 UTC (sin DST) / 14:00 UTC (con DST)
+# En el dashboard de Railway crea un Cron Job que ejecute: npm run cron
+# Schedule sugerido (UTC, aprox 9:00 CDMX en horario de verano): 0 15 * * *

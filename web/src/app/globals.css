@@ -1,0 +1,65 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --ink: #132018;
+  --muted: #4a5c52;
+  --leaf: #1f6b4a;
+  --leaf-deep: #145239;
+  --mist: #e8f0eb;
+  --paper: #f7faf8;
+  --line: #c9d9cf;
+  --danger: #9b2c2c;
+  --ok: #1f6b4a;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  color: var(--ink);
+  background:
+    radial-gradient(1200px 600px at 10% -10%, #d9efe3 0%, transparent 55%),
+    radial-gradient(900px 500px at 100% 0%, #d3e4f2 0%, transparent 50%),
+    linear-gradient(180deg, var(--paper) 0%, var(--mist) 100%);
+  font-family: var(--font-body), sans-serif;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display), serif;
+  letter-spacing: -0.02em;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.rise {
+  animation: rise 0.55s ease both;
+}
+
+.pulse-soft {
+  animation: pulse-soft 1.6s ease-in-out infinite;
+}
