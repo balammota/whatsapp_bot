@@ -28,9 +28,8 @@ export default function AppShell() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [qr, setQr] = useState<string | null>(null);
-  const [linkBusy, setLinkBusy] = useState(false);
   const [runBusy, setRunBusy] = useState(false);
+  const [runMessage, setRunMessage] = useState<string | null>(null);
   const [form, setForm] = useState({
     nombre: "",
     telefono: "",
@@ -127,55 +126,24 @@ export default function AppShell() {
     }
   }
 
-  async function startLink() {
-    setLinkBusy(true);
-    setQr(null);
-    setError(null);
-    try {
-      const start = await fetch("/api/worker/link", { method: "POST" });
-      const startData = await start.json();
-      if (!start.ok) throw new Error(startData.error || "No se pudo iniciar vinculación");
-
-      for (let i = 0; i < 60; i++) {
-        await new Promise((r) => setTimeout(r, 2000));
-        const statusRes = await fetch("/api/worker/status");
-        const status = await statusRes.json();
-        if (status.linkError) throw new Error(status.linkError);
-        if (status.hasQr) {
-          const qrRes = await fetch("/api/worker/qr");
-          const qrData = await qrRes.json();
-          if (qrData.qr) setQr(qrData.qr);
-        }
-        if (status.meta?.linked && !status.linkInProgress) {
-          setQr(null);
-          await load();
-          break;
-        }
-        if (!status.linkInProgress && i > 2) {
-          await load();
-          break;
-        }
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setLinkBusy(false);
-    }
-  }
-
   async function runNow() {
     setRunBusy(true);
     setError(null);
+    setRunMessage(null);
     try {
-      const res = await fetch("/api/worker/run", { method: "POST" });
+      const res = await fetch("/api/trigger-cron", { method: "POST" });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Falló el envío");
-      alert(
-        data.result?.skippedNoBirthdays
-          ? `Sin cumpleaños hoy (${data.result.date}). WhatsApp no se conectó.`
-          : `Listo. Enviados: ${(data.result?.sent || []).join(", ") || "ninguno"}`
+      if (!res.ok) {
+        throw new Error(data.detail || data.error || "No se pudo disparar el job");
+      }
+      setRunMessage(
+        data.message ||
+          "Job disparado en GitHub Actions. En unos minutos refresca los logs."
       );
-      await load();
+      // El job tarda un poco; refrescar estado después
+      setTimeout(() => {
+        void load();
+      }, 15000);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -201,8 +169,8 @@ export default function AppShell() {
           Cumpleaños WhatsApp
         </h1>
         <p className="mt-3 max-w-2xl text-base text-[var(--muted)] md:text-lg">
-          Lista de personas, un mensaje editable y un worker que solo se conecta
-          el día que alguien cumple años.
+          Lista de personas, un mensaje editable y un cron en GitHub Actions que
+          solo conecta WhatsApp si alguien cumple años.
         </p>
       </header>
 
@@ -364,35 +332,43 @@ export default function AppShell() {
           <section className="rise border border-[var(--line)] bg-white/80 p-6 backdrop-blur" style={{ animationDelay: "180ms" }}>
             <h2 className="text-2xl">WhatsApp</h2>
             <p className="mt-1 text-sm text-[var(--muted)]">
-              Vincular una vez. El cron diario conecta solo si hay cumpleaños.
+              Vincula una vez en tu Mac. El cron diario (GitHub Actions) reutiliza
+              esa sesión.
             </p>
+            <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm text-[var(--muted)]">
+              <li>
+                En la carpeta <code className="text-[var(--ink)]">worker</code>, configura{" "}
+                <code className="text-[var(--ink)]">.env</code> con Supabase.
+              </li>
+              <li>
+                Corre{" "}
+                <code className="text-[var(--ink)]">npm run link</code> y escanea el QR.
+              </li>
+              <li>Cuando diga “Vinculado”, ya quedó la sesión en Supabase.</li>
+            </ol>
             <div className="mt-4 flex flex-col gap-3">
               <button
                 type="button"
-                onClick={startLink}
-                disabled={linkBusy}
-                className="bg-[var(--ink)] px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
+                onClick={() => void load()}
+                className="border border-[var(--line)] px-4 py-2.5 text-sm font-semibold transition hover:bg-[var(--mist)]"
               >
-                {linkBusy ? "Esperando QR / vínculo…" : "Vincular WhatsApp"}
+                Actualizar estado
               </button>
               <button
                 type="button"
                 onClick={runNow}
                 disabled={runBusy}
-                className="border border-[var(--line)] px-4 py-2.5 text-sm font-semibold transition hover:bg-[var(--mist)] disabled:opacity-60"
+                className="bg-[var(--ink)] px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
               >
-                {runBusy ? "Ejecutando…" : "Probar envío de hoy"}
+                {runBusy ? "Disparando job…" : "Probar envío de hoy (Actions)"}
               </button>
             </div>
-            {qr && (
-              <div className="mt-4 flex flex-col items-center gap-2">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={qr} alt="QR WhatsApp" className="h-56 w-56 border border-[var(--line)] bg-white p-2" />
-                <p className="text-center text-xs text-[var(--muted)]">
-                  WhatsApp → Dispositivos vinculados → Vincular dispositivo
-                </p>
-              </div>
+            {runMessage && (
+              <p className="mt-3 text-sm text-[var(--leaf-deep)]">{runMessage}</p>
             )}
+            <p className="mt-3 text-xs text-[var(--muted)]">
+              Cron automático: todos los días ~9:00 CDMX vía GitHub Actions.
+            </p>
           </section>
         </div>
       </div>

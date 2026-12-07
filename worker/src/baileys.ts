@@ -33,7 +33,7 @@ async function markLinked(linked: boolean) {
  * markOnlineOnConnect: false — no quedar "en línea" de más.
  */
 export async function openSocket(options?: {
-  onQr?: (qrDataUrl: string) => void | Promise<void>;
+  onQr?: (payload: { raw: string; dataUrl: string }) => void | Promise<void>;
   requireExistingSession?: boolean;
 }): Promise<LinkedSocket> {
   const { state, saveCreds, clearAuth } = await useSupabaseAuthState();
@@ -41,7 +41,7 @@ export async function openSocket(options?: {
 
   if (options?.requireExistingSession && !state.creds.me) {
     throw new Error(
-      "WhatsApp no está vinculado. Abre la UI → Vincular WhatsApp y escanea el QR."
+      "WhatsApp no está vinculado. En local corre: npm run link (carpeta worker)."
     );
   }
 
@@ -86,8 +86,8 @@ export async function openSocket(options?: {
       const { connection, lastDisconnect, qr } = update;
 
       if (qr && options?.onQr) {
-        const qrDataUrl = await QRCode.toDataURL(qr);
-        await options.onQr(qrDataUrl);
+        const dataUrl = await QRCode.toDataURL(qr);
+        await options.onQr({ raw: qr, dataUrl });
       }
 
       if (connection === "open") {

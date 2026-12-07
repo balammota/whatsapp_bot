@@ -1,0 +1,41 @@
+name: Birthday WhatsApp Cron
+
+on:
+  # ~09:00 America/Mexico_City (CST = UTC-6 → 15:00 UTC)
+  # En horario de verano CDMX (UTC-5) corre a las 10:00 local.
+  schedule:
+    - cron: "0 15 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: birthday-whatsapp
+  cancel-in-progress: false
+
+jobs:
+  send-birthdays:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: worker
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: worker/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Run birthday job
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          LOG_LEVEL: info
+        run: npm run cron

@@ -5,7 +5,7 @@
     "dev:web": "npm --prefix web run dev",
     "dev:worker": "npm --prefix worker run dev",
     "build:web": "npm --prefix web run build",
-    "start:worker": "npm --prefix worker run start",
-    "cron": "npm --prefix worker run cron"
+    "link:whatsapp": "npm --prefix worker run link",
+    "cron:local": "npm --prefix worker run cron"
   }
 }

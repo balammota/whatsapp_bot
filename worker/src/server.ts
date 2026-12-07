@@ -66,8 +66,8 @@ app.post("/link", auth, async (_req, res) => {
 
   try {
     const linked = await openSocket({
-      onQr: async (qr) => {
-        currentQr = qr;
+      onQr: async ({ dataUrl }) => {
+        currentQr = dataUrl;
       },
     });
     await linked.waitUntilReady();
@@ -95,6 +95,7 @@ app.post("/run", auth, async (_req, res) => {
 });
 
 app.listen(env.port, () => {
-  console.log(`[worker] Escuchando en :${env.port}`);
+  console.log(`[worker] Escuchando en :${env.port} (solo para pruebas locales)`);
+  console.log("[worker] Producción usa GitHub Actions: npm run cron");
   console.log("[worker] Baileys NO está conectado en idle. Solo en /link o /run.");
 });
